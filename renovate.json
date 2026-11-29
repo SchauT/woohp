@@ -51,14 +51,6 @@
     {
       "customType": "regex",
       "managerFilePatterns": ["/k8s/charts/argocd/values\\.yaml$/"],
-      "matchStrings": ["name:\\s*VALS_VERSION\\s*\\n\\s*value:\\s*\"(?<currentValue>[\\d.]+)\""],
-      "datasourceTemplate": "github-releases",
-      "depNameTemplate": "helmfile/vals",
-      "versioningTemplate": "semver"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": ["/k8s/charts/argocd/values\\.yaml$/"],
       "matchStrings": ["name:\\s*SOPS_VERSION\\s*\\n\\s*value:\\s*\"(?<currentValue>[\\d.]+)\""],
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "getsops/sops",
