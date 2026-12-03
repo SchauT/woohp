@@ -23,7 +23,7 @@ api:
 web:
   image:
     repository: ghcr.io/duartesantos8/opengym-web
-    tag: "1.4.5"
+    tag: "1.4.6"
   resources:
     requests:
       cpu: 20m
