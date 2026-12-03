@@ -2,7 +2,7 @@
 api:
   image:
     repository: ghcr.io/duartesantos8/opengym-api
-    tag: "1.4.5"
+    tag: "1.4.6"
   # Every other setting from upstream .env.example goes here.
   env:
     TZ: "Europe/Paris"
