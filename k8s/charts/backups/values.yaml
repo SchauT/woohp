@@ -22,7 +22,7 @@ cache:
 # pg_dump doit être >= à la version majeure du serveur
 pgDump:
   image: ghcr.io/cloudnative-pg/postgresql:18
-  schedule: "30 5 * * *" # avant les backups pvc
+  schedule: "30 4 * * *" # Europe/Paris = 03:30 UTC en hiver, 02:30 en été : toujours avant les backups (04:00 UTC)
   size: 2Gi
 
 # PVC sauvegardés. uid/gid = propriétaire des fichiers (moverSecurityContext du pod restic).
