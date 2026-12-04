@@ -1,7 +1,4 @@
 # Umbrella chart values (used by custom templates: secret, cnpg-cluster)
-host: n8n.raccoon-pence.ts.net
-protocol: https
-port: "5678"
 
 cnpg:
   instances: 1
@@ -16,7 +13,6 @@ n8n:
 
   database:
     type: postgresdb
-    useExternal: true
     host: n8n-db-rw
     port: 5432
     database: n8n
@@ -37,8 +33,7 @@ n8n:
   config:
     timezone: Europe/Paris
 
-  webhook:
-    enabled: true
+  editor:
     url: https://n8n.raccoon-pence.ts.net
 
   service:
@@ -59,9 +54,10 @@ n8n:
         secretName: n8n-tls
 
   resources:
-    requests:
-      cpu: 200m
-      memory: 512Mi
-    limits:
-      cpu: "1"
-      memory: 512Mi
+    main:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+      limits:
+        cpu: "1"
+        memory: 512Mi
