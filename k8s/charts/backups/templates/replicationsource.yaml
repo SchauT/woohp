@@ -13,7 +13,7 @@ spec:
     {{- if $.Values.manualTrigger }}
     manual: {{ $.Values.manualTrigger | quote }}
     {{- else }}
-    schedule: {{ printf "CRON_TZ=%s %d %d * * *" $.Values.schedule.timezone (int $minute) (int $.Values.schedule.hour) | quote }}
+    schedule: {{ printf "%d %d * * *" (int $minute) (int $.Values.schedule.hour) | quote }}
     {{- end }}
   restic:
     repository: restic-{{ $v.pvc }}

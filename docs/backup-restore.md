@@ -15,7 +15,7 @@ Nightly, incremental, client-side encrypted backups of the Longhorn PVCs to a Ba
 
 - One `ReplicationSource` per PVC, in the PVC's namespace. Each one has its own restic repo: `s3:https://s3.eu-central-003.backblazeb2.com/woohp-backups/<namespace>/<pvc>`.
 - `copyMethod: Clone`: VolSync clones the PVC (Longhorn CSI clone), backs up the clone, then deletes it. The app keeps running.
-- Schedule: 06:00 Europe/Paris, staggered 2 min per PVC (`CRON_TZ=Europe/Paris m 6 * * *`). Postgres dumps run at 05:30.
+- Schedule: 05:00 UTC (06:00 Paris in winter, 07:00 in summer), staggered 2 min per PVC. The VolSync image ships no tzdata, so `CRON_TZ=Europe/Paris` fails with `unknown time zone`. Postgres dumps run at 05:30 Europe/Paris (CronJob `timeZone`), always before the backups.
 - Retention: 7 daily, 4 weekly, 6 monthly (restic `forget`), pruned every 7 days.
 - Postgres (CNPG): a `<cluster>-dump` CronJob writes `pg_dump -Fc` to the `<cluster>-dumps` PVC, which is backed up like any other PVC. The CNPG PGDATA PVCs are **not** backed up.
 - Not backed up: the NFS media library (`media-data`), paperless `consume`/`export`, etcd/Talos (rebuilt from git).
@@ -173,5 +173,6 @@ restic restore latest --target ./restore   # files land under ./restore/data/
 ## Troubleshooting
 
 - **`permission denied` in mover logs**: the mover runs with the entry's `uid`/`gid`. Check the owner with `stat` (see "Add a PVC") and fix the entry.
-- **`backups` app Degraded with a schedule error**: VolSync could not parse `CRON_TZ=Europe/Paris ...`. Fall back to a UTC schedule (`0 5 * * *` = 06:00 in winter, 07:00 in summer) in `replicationsource.yaml`.
+- **`backups` app Degraded with `unknown time zone`**: a `CRON_TZ=` prefix came back into the schedule. Keep VolSync schedules in UTC.
+- **A dumps PVC shows `Directory is empty skipping backup`**: the pg_dump CronJob has not written a dump yet. VolSync still reports `Successful`, so check the CronJob.
 - **B2 storage keeps growing**: check the bucket lifecycle rule "Keep only the last version".
