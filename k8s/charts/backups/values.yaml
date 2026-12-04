@@ -9,7 +9,7 @@ schedule:
 
 # Si renseigné, remplace le planning : un backup immédiat de tous les PVC, une seule fois par valeur.
 # Changer la valeur (ex. "2026-12-04-a") relance un backup. Vider pour revenir au planning.
-manualTrigger: "test-1"
+manualTrigger: "full-1"
 
 retain:
   daily: 7
@@ -28,8 +28,26 @@ pgDump:
   size: 2Gi
 
 # PVC sauvegardés. uid/gid = propriétaire des fichiers (moverSecurityContext du pod restic).
+# Sans uid/gid : fichiers appartenant à root.
 volumes:
   - { namespace: opengym, pvc: opengym-data }
+  - { namespace: home-assistant, pvc: home-assistant-config }
+  - { namespace: homelable, pvc: homelable-data }
+  - { namespace: mealie, pvc: mealie-data, uid: 911, gid: 911 }
+  - { namespace: paperless, pvc: paperless-data, uid: 1000, gid: 1000 }
+  - { namespace: paperless, pvc: paperless-media, uid: 1000, gid: 1000 }
+  - { namespace: tooling, pvc: snapotter-data, uid: 996, gid: 996 }
+  - { namespace: media, pvc: jellyfin-config, uid: 3001, gid: 3001 }
+  - { namespace: media, pvc: sonarr-config, uid: 3001, gid: 3001 }
+  - { namespace: media, pvc: radarr-config, uid: 3001, gid: 3001 }
+  - { namespace: media, pvc: prowlarr-config, uid: 3001, gid: 3001 }
+  - { namespace: media, pvc: bazarr-config, uid: 3001, gid: 3001 }
+  - { namespace: media, pvc: qbittorrent-config, uid: 3001, gid: 3001 }
+  - { namespace: media, pvc: qui-config }
+  - { namespace: media, pvc: seerr-seerr-chart-config, uid: 1000, gid: 1000 }
 
 # Clusters CNPG : pg_dump quotidien dans le PVC <cluster>-dumps, sauvegardé comme les volumes ci-dessus
-databases: []
+databases:
+  - { namespace: paperless, cluster: paperless-db }
+  - { namespace: n8n, cluster: n8n-db }
+  - { namespace: tooling, cluster: snapotter-db }
