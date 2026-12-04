@@ -6,6 +6,29 @@ argo-cd:
     cm:
       # Compte read-only pour le widget Glance (token via `argocd account generate-token --account glance`)
       accounts.glance: apiKey
+      # Backups VolSync : un backup en échec passe l'app `backups` en Degraded, visible dans le widget Glance
+      resource.customizations.health.volsync.backube_ReplicationSource: |
+        hs = {status = "Progressing", message = "En attente du premier backup"}
+        if obj.status == nil then
+          return hs
+        end
+        if obj.status.conditions ~= nil then
+          for _, c in ipairs(obj.status.conditions) do
+            if c.reason == "Error" then
+              hs.status = "Degraded"
+              hs.message = c.message
+              return hs
+            end
+          end
+        end
+        if obj.status.latestMoverStatus ~= nil and obj.status.latestMoverStatus.result == "Failed" then
+          hs.status = "Degraded"
+          hs.message = "Dernier backup en échec"
+        elseif obj.status.lastSyncTime ~= nil then
+          hs.status = "Healthy"
+          hs.message = "Dernier backup : " .. obj.status.lastSyncTime
+        end
+        return hs
     rbac:
       policy.csv: |
         p, role:glance, applications, get, */*, allow

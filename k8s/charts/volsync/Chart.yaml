@@ -1,0 +1,8 @@
+apiVersion: v2
+name: volsync
+description: Opérateur VolSync (backups restic des PVC, voir docs/backup-restore.md)
+version: 1.0.0
+dependencies:
+  - name: volsync
+    version: 0.17.0
+    repository: https://backube.github.io/helm-charts/
