@@ -9,7 +9,7 @@ schedule:
 
 # Si renseigné, remplace le planning : un backup immédiat de tous les PVC, une seule fois par valeur.
 # Changer la valeur (ex. "2026-12-04-a") relance un backup. Vider pour revenir au planning.
-manualTrigger: "full-1"
+manualTrigger: ""
 
 retain:
   daily: 7
