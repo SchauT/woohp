@@ -53,11 +53,3 @@ n8n:
           - n8n
         secretName: n8n-tls
 
-  resources:
-    main:
-      requests:
-        cpu: 200m
-        memory: 512Mi
-      limits:
-        cpu: "1"
-        memory: 512Mi
