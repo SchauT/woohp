@@ -1,0 +1,4 @@
+apiVersion: v2
+name: backups
+description: Backups VolSync (restic) des PVC vers Backblaze B2 et dumps Postgres (voir docs/backup-restore.md)
+version: 1.0.0

@@ -10,8 +10,8 @@ This repository manages the **woohp** homelab cluster with a GitOps workflow:
 
 Current source-of-truth versions are in `talos/talconfig.yaml`:
 
-- `talosVersion: v1.13.6`
-- `kubernetesVersion: v1.36.2`
+- `talosVersion: v1.14.1`
+- `kubernetesVersion: v1.37.1`
 
 Cluster topology:
 
@@ -91,6 +91,7 @@ Use detailed docs for operational tasks instead of expanding this file:
 - `docs/cluster-upgrade.md`
 - `docs/k8s-argocd-operations.md`
 - `docs/k8s-bootstrap.md`
+- `docs/backup-restore.md` (PVC backups to B2, restore procedures)
 - `docs/homelab-audit.md` (architecture snapshot and diagrams)
 
 ## Session Close-Out

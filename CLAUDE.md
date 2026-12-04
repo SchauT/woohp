@@ -15,6 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | Upgrade Talos/K8s versions (Renovate bump rollout) | `docs/cluster-upgrade.md` |
 | Operate K8s/ArgoCD (deploy, sync, add a service, VPN sidecar) | `docs/k8s-argocd-operations.md` |
 | Bootstrap the cluster from scratch | `docs/k8s-bootstrap.md` |
+| Back up or restore a PVC / database (VolSync → B2) | `docs/backup-restore.md` |
 | Change node OS config | `talos/talconfig.yaml`, `talos/talsecret.sops.yaml` (never `talos/clusterconfig/*` — generated) |
 | Add/change a service | new chart in `k8s/charts/<app>/` + ArgoCD app in `k8s/apps/<app>.yaml` |
 
