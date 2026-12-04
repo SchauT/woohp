@@ -1,10 +1,10 @@
 # Dépôt restic : un sous-dossier par PVC (<repoBase>/<namespace>/<pvc>)
 repoBase: s3:https://s3.eu-central-003.backblazeb2.com/woohp-backups
 
-# Entre 6 et 7h du matin (tu l'as ?), 2 min d'écart entre chaque PVC
+# Heure UTC : l'image VolSync n'a pas tzdata (CRON_TZ=Europe/Paris -> "unknown time zone").
+# 5 UTC = 06:00 à Paris en hiver, 07:00 en été. 2 min d'écart entre chaque PVC.
 schedule:
-  timezone: Europe/Paris
-  hour: 6
+  hour: 5
   stepMinutes: 2
 
 # Si renseigné, remplace le planning : un backup immédiat de tous les PVC, une seule fois par valeur.
