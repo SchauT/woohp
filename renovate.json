@@ -106,13 +106,6 @@
       "matchUpdateTypes": ["minor", "major"]
     },
     {
-      "description": "n8n chart 2.x = n8n 3.0, one-way DB migration + values rewrite (see chart UPGRADING.md). Approve from the Dependency Dashboard once ready.",
-      "matchManagers": ["helmv3"],
-      "matchPackageNames": ["n8n"],
-      "matchUpdateTypes": ["major"],
-      "dependencyDashboardApproval": true
-    },
-    {
       "groupName": "Talos Linux",
       "matchPackageNames": ["siderolabs/talos"]
     },
