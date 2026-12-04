@@ -17,7 +17,8 @@
     {{ $max := 0.0 }}
     {{ $avail := 0.0 }}
     {{ range $volumes }}
-      {{ if eq (.String "robustness") "healthy" }}{{ $vHealthy = add $vHealthy 1 }}{{ end }}
+      {{/* détaché = robustness "unknown" chez Longhorn (caches restic, dumps) : normal, pas une panne */}}
+      {{ if or (eq (.String "robustness") "healthy") (and (eq (.String "state") "detached") (eq (.String "robustness") "unknown")) }}{{ $vHealthy = add $vHealthy 1 }}{{ end }}
     {{ end }}
     {{ range $nodes }}
       {{ if eq (.String "conditions.Ready.status") "True" }}{{ $nReady = add $nReady 1 }}{{ end }}
@@ -56,7 +57,7 @@
           {{ end }}
         {{ end }}
         {{ range $volumes }}
-          {{ if ne (.String "robustness") "healthy" }}
+          {{ if not (or (eq (.String "robustness") "healthy") (and (eq (.String "state") "detached") (eq (.String "robustness") "unknown"))) }}
           <li class="flex justify-between">
             <span class="color-highlight text-truncate">{{ if .String "kubernetesStatus.pvcName" }}{{ .String "kubernetesStatus.pvcName" }}{{ else }}{{ .String "name" }}{{ end }}</span>
             <span class="color-negative size-h5">{{ .String "robustness" }}</span>
