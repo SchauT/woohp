@@ -1,0 +1,35 @@
+# Dépôt restic : un sous-dossier par PVC (<repoBase>/<namespace>/<pvc>)
+repoBase: s3:https://s3.eu-central-003.backblazeb2.com/woohp-backups
+
+# Entre 6 et 7h du matin (tu l'as ?), 2 min d'écart entre chaque PVC
+schedule:
+  timezone: Europe/Paris
+  hour: 6
+  stepMinutes: 2
+
+# Si renseigné, remplace le planning : un backup immédiat de tous les PVC, une seule fois par valeur.
+# Changer la valeur (ex. "2026-12-04-a") relance un backup. Vider pour revenir au planning.
+manualTrigger: "test-1"
+
+retain:
+  daily: 7
+  weekly: 4
+  monthly: 6
+pruneIntervalDays: 7
+
+cache:
+  storageClassName: longhorn-cache
+  capacity: 1Gi
+
+# pg_dump doit être >= à la version majeure du serveur
+pgDump:
+  image: ghcr.io/cloudnative-pg/postgresql:18
+  schedule: "30 5 * * *" # avant les backups pvc
+  size: 2Gi
+
+# PVC sauvegardés. uid/gid = propriétaire des fichiers (moverSecurityContext du pod restic).
+volumes:
+  - { namespace: opengym, pvc: opengym-data }
+
+# Clusters CNPG : pg_dump quotidien dans le PVC <cluster>-dumps, sauvegardé comme les volumes ci-dessus
+databases: []

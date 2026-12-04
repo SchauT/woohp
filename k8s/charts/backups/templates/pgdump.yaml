@@ -1,0 +1,63 @@
+{{- range .Values.databases }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .cluster }}-dumps
+  namespace: {{ .namespace }}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: {{ $.Values.pgDump.size }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .cluster }}-dump
+  namespace: {{ .namespace }}
+spec:
+  schedule: {{ $.Values.pgDump.schedule | quote }}
+  timeZone: Europe/Paris
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 26
+            runAsGroup: 26
+            fsGroup: 26
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: pg-dump
+              image: {{ $.Values.pgDump.image }}
+              command: ["/bin/sh", "-c"]
+              # fichier tmp puis mv : un dump interrompu n'écrase jamais le précédent
+              args:
+                - pg_dump -Fc -d "$DB_URI" -f /dumps/{{ .cluster }}.dump.tmp && mv /dumps/{{ .cluster }}.dump.tmp /dumps/{{ .cluster }}.dump
+              env:
+                - name: DB_URI
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .cluster }}-app
+                      key: uri
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: dumps
+                  mountPath: /dumps
+          volumes:
+            - name: dumps
+              persistentVolumeClaim:
+                claimName: {{ .cluster }}-dumps
+{{- end }}

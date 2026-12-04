@@ -1,0 +1,32 @@
+{{- range $i, $v := include "backups.volumes" . | fromYamlArray }}
+{{- $minute := mul $i $.Values.schedule.stepMinutes }}
+{{- if gt (int $minute) 59 }}{{ fail "trop de volumes pour une heure : réduire schedule.stepMinutes" }}{{ end }}
+---
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: {{ $v.pvc }}
+  namespace: {{ $v.namespace }}
+spec:
+  sourcePVC: {{ $v.pvc }}
+  trigger:
+    {{- if $.Values.manualTrigger }}
+    manual: {{ $.Values.manualTrigger | quote }}
+    {{- else }}
+    schedule: {{ printf "CRON_TZ=%s %d %d * * *" $.Values.schedule.timezone (int $minute) (int $.Values.schedule.hour) | quote }}
+    {{- end }}
+  restic:
+    repository: restic-{{ $v.pvc }}
+    copyMethod: Clone
+    pruneIntervalDays: {{ $.Values.pruneIntervalDays }}
+    retain:
+      {{- toYaml $.Values.retain | nindent 6 }}
+    cacheStorageClassName: {{ $.Values.cache.storageClassName }}
+    cacheCapacity: {{ $.Values.cache.capacity }}
+    {{- if hasKey $v "uid" }}
+    moverSecurityContext:
+      runAsUser: {{ int $v.uid }}
+      runAsGroup: {{ int $v.gid }}
+      fsGroup: {{ int $v.gid }}
+    {{- end }}
+{{- end }}
