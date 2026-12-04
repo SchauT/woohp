@@ -15,7 +15,7 @@ Nightly, incremental, client-side encrypted backups of the Longhorn PVCs to a Ba
 
 - One `ReplicationSource` per PVC, in the PVC's namespace. Each one has its own restic repo: `s3:https://s3.eu-central-003.backblazeb2.com/woohp-backups/<namespace>/<pvc>`.
 - `copyMethod: Clone`: VolSync clones the PVC (Longhorn CSI clone), backs up the clone, then deletes it. The app keeps running.
-- Schedule: 05:00 UTC (06:00 Paris in winter, 07:00 in summer), staggered 2 min per PVC. The VolSync image ships no tzdata, so `CRON_TZ=Europe/Paris` fails with `unknown time zone`. Postgres dumps run at 05:30 Europe/Paris (CronJob `timeZone`), always before the backups.
+- Schedule: 04:00 UTC (05:00 Paris in winter, 06:00 in summer), staggered 2 min per PVC. The VolSync image ships no tzdata, so `CRON_TZ=Europe/Paris` fails with `unknown time zone`. Postgres dumps run at 04:30 Europe/Paris (CronJob `timeZone`), i.e. 03:30 UTC in winter and 02:30 UTC in summer, always before the backups. Keep the dumps before `schedule.hour` in both seasons, or the dumps PVCs get backed up with the previous day's dump.
 - Retention: 7 daily, 4 weekly, 6 monthly (restic `forget`), pruned every 7 days.
 - Postgres (CNPG): a `<cluster>-dump` CronJob writes `pg_dump -Fc` to the `<cluster>-dumps` PVC, which is backed up like any other PVC. The CNPG PGDATA PVCs are **not** backed up.
 - Not backed up: the NFS media library (`media-data`), paperless `consume`/`export`, etcd/Talos (rebuilt from git).
