@@ -1,0 +1,98 @@
+# Sorties des 14 prochains jours : épisodes suivis (Sonarr) et films suivis (Radarr), groupés par jour.
+# Survol d'une ligne : résumé + affiche. L'affiche vient de l'URL publique TMDB/TVDB (remoteUrl) :
+# les clés d'API ne servent qu'aux requêtes faites par Glance et n'arrivent jamais au navigateur.
+- type: custom-api
+  title: "À venir"
+  cache: 1h
+  title-url: https://sonarr.raccoon-pence.ts.net/calendar
+  template: |
+    {{ define "jourFr" }}{{ parseTime "DateOnly" . | formatTime "Mon 02/01" | replaceAll "Mon" "lun." | replaceAll "Tue" "mar." | replaceAll "Wed" "mer." | replaceAll "Thu" "jeu." | replaceAll "Fri" "ven." | replaceAll "Sat" "sam." | replaceAll "Sun" "dim." }}{{ end }}
+
+    {{ $today := formatTime "DateOnly" now }}
+    {{ $tomorrow := formatTime "DateOnly" (offsetNow "24h") }}
+    {{ $end := formatTime "DateOnly" (offsetNow "336h") }}
+
+    {{ $eps := newRequest "http://sonarr.media.svc.woohp.local:8989/api/v3/calendar"
+        | withHeader "X-Api-Key" "${SONARR_API_KEY}"
+        | withParameter "start" $today
+        | withParameter "end" $end
+        | withParameter "includeSeries" "true"
+        | withParameter "unmonitored" "false"
+        | getResponse }}
+    {{ $films := newRequest "http://radarr.media.svc.woohp.local:7878/api/v3/calendar"
+        | withHeader "X-Api-Key" "${RADARR_API_KEY}"
+        | withParameter "start" $today
+        | withParameter "end" $end
+        | withParameter "unmonitored" "false"
+        | getResponse }}
+
+    <div class="size-h6 uppercase color-subdue">Séries</div>
+    {{ if ne $eps.Response.StatusCode 200 }}
+      <p class="color-negative">Sonarr : {{ $eps.Response.Status }}</p>
+    {{ else if eq (len ($eps.JSON.Array "")) 0 }}
+      <p class="color-subdue">Rien de prévu sur 14 jours.</p>
+    {{ else }}
+      {{ $last := "" }}
+      <ul class="list list-gap-2 collapsible-container" data-collapse-after="8">
+      {{ range $eps.JSON.Array "" }}
+        {{ $day := .String "airDate" }}
+        {{ if ne $day $last }}
+          <li class="size-h6 margin-top-10 color-primary">{{ if eq $day $today }}Aujourd'hui{{ else if eq $day $tomorrow }}Demain{{ else }}{{ template "jourFr" $day }}{{ end }}</li>
+          {{ $last = $day }}
+        {{ end }}
+        {{ $poster := "" }}
+        {{ range .Array "series.images" }}{{ if eq (.String "coverType") "poster" }}{{ $poster = .String "remoteUrl" }}{{ end }}{{ end }}
+        {{ $se := printf "S%02dE%02d" (.Int "seasonNumber") (.Int "episodeNumber") }}
+        <li data-popover-type="html" data-popover-position="above" data-popover-show-delay="300">
+          <div data-popover-html>
+            <div class="flex gap-10">
+              {{ if $poster }}<img src="{{ $poster }}" alt="" loading="lazy" style="width: 6rem; height: auto; border-radius: 4px;">{{ end }}
+              <div>
+                <strong class="color-primary">{{ .String "series.title" }}</strong>
+                <div class="color-subdue">{{ $se }} · {{ .String "title" }}</div>
+                <p class="margin-top-10" style="max-height: 15rem; overflow-y: auto;">{{ or (.String "overview") "Pas de résumé." }}</p>
+              </div>
+            </div>
+          </div>
+          <div class="text-truncate"><span class="color-highlight">{{ .String "series.title" }}</span> <span class="color-subdue size-h6">{{ $se }}</span></div>
+        </li>
+      {{ end }}
+      </ul>
+    {{ end }}
+
+    <div class="size-h6 uppercase color-subdue margin-top-15">Films</div>
+    {{ if ne $films.Response.StatusCode 200 }}
+      <p class="color-negative">Radarr : {{ $films.Response.Status }}</p>
+    {{ else if eq (len ($films.JSON.Array "")) 0 }}
+      <p class="color-subdue">Rien de prévu sur 14 jours.</p>
+    {{ else }}
+      <ul class="list list-gap-2 collapsible-container" data-collapse-after="5">
+      {{ range sortByString "digitalRelease" "asc" ($films.JSON.Array "") }}
+        {{/* date de sortie qui tombe dans la fenêtre, par ordre de priorité pour Jellyfin */}}
+        {{ $dig := findMatch "^[0-9-]{10}" (.String "digitalRelease") }}
+        {{ $phy := findMatch "^[0-9-]{10}" (.String "physicalRelease") }}
+        {{ $cin := findMatch "^[0-9-]{10}" (.String "inCinemas") }}
+        {{ $d := "" }}{{ $kind := "" }}
+        {{ if and $dig (ge $dig $today) (le $dig $end) }}{{ $d = $dig }}{{ $kind = "numérique" }}
+        {{ else if and $phy (ge $phy $today) (le $phy $end) }}{{ $d = $phy }}{{ $kind = "physique" }}
+        {{ else if and $cin (ge $cin $today) (le $cin $end) }}{{ $d = $cin }}{{ $kind = "cinéma" }}{{ end }}
+        {{ if $d }}
+        {{ $poster := "" }}
+        {{ range .Array "images" }}{{ if eq (.String "coverType") "poster" }}{{ $poster = .String "remoteUrl" }}{{ end }}{{ end }}
+        <li data-popover-type="html" data-popover-position="above" data-popover-show-delay="300">
+          <div data-popover-html>
+            <div class="flex gap-10">
+              {{ if $poster }}<img src="{{ $poster }}" alt="" loading="lazy" style="width: 6rem; height: auto; border-radius: 4px;">{{ end }}
+              <div>
+                <strong class="color-primary">{{ .String "title" }} ({{ .Int "year" }})</strong>
+                <div class="color-subdue">Sortie {{ $kind }}</div>
+                <p class="margin-top-10" style="max-height: 15rem; overflow-y: auto;">{{ or (.String "overview") "Pas de résumé." }}</p>
+              </div>
+            </div>
+          </div>
+          <div class="text-truncate"><span class="color-subdue size-h6">{{ if eq $d $today }}Auj.{{ else if eq $d $tomorrow }}Demain{{ else }}{{ template "jourFr" $d }}{{ end }}</span> <span class="color-highlight">{{ .String "title" }}</span> <span class="color-subdue size-h6">{{ $kind }}</span></div>
+        </li>
+        {{ end }}
+      {{ end }}
+      </ul>
+    {{ end }}
