@@ -1,0 +1,29 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: beszel
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: 'https://github.com/SchauT/woohp.git'
+    targetRevision: HEAD
+    path: k8s/charts/beszel
+    helm:
+      releaseName: beszel
+      valueFiles:
+        - values.yaml
+        - secrets.yaml
+      # secrets.yaml n'existe qu'une fois le hub configuré (clé + token universel des agents)
+      ignoreMissingValueFiles: true
+  destination:
+    server: 'https://kubernetes.default.svc'
+    namespace: beszel
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

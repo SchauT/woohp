@@ -1,0 +1,4 @@
+apiVersion: v2
+name: beszel
+description: Beszel - charge CPU / mémoire / disque / température des nœuds (hub + agent par nœud)
+version: 1.0.0

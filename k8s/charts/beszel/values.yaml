@@ -1,0 +1,8 @@
+hub:
+  image: henrygd/beszel:0.21.2
+  url: https://beszel.raccoon-pence.ts.net
+
+# Les agents ne sont déployés que quand agent.key et agent.token sont dans secrets.yaml :
+# clé publique du hub et token universel (/settings/tokens), récupérés une fois le compte admin créé.
+agent:
+  image: henrygd/beszel-agent:0.21.2

@@ -1,0 +1,49 @@
+{{- if and .Values.agent.key .Values.agent.token }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: beszel-agent
+type: Opaque
+stringData:
+  KEY: {{ .Values.agent.key | quote }}
+  TOKEN: {{ .Values.agent.token | quote }}
+---
+# Un agent par nœud. Il se connecte au hub (WebSocket) et s'enregistre tout seul avec le token universel,
+# sous le nom du nœud (hostname, grâce à hostNetwork). SSH désactivé : aucun port ouvert sur le LAN.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: beszel-agent
+spec:
+  selector:
+    matchLabels:
+      app: beszel-agent
+  template:
+    metadata:
+      labels:
+        app: beszel-agent
+    spec:
+      hostNetwork: true # stats réseau de l'hôte, nom du nœud comme hostname
+      dnsPolicy: ClusterFirstWithHostNet # pour résoudre le Service du hub
+      tolerations:
+        - operator: Exists
+      containers:
+        - name: beszel-agent
+          image: {{ .Values.agent.image }}
+          env:
+            - { name: HUB_URL, value: "http://beszel.{{ .Release.Namespace }}.svc.woohp.local:8090" }
+            - { name: DISABLE_SSH, value: "true" }
+          envFrom:
+            - secretRef: { name: beszel-agent }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            # identité de l'agent : sans elle, chaque redémarrage créerait un nouveau système dans le hub
+            - { name: data, mountPath: /var/lib/beszel-agent }
+      volumes:
+        - name: data
+          hostPath:
+            path: /var/lib/beszel-agent
+            type: DirectoryOrCreate
+{{- end }}
