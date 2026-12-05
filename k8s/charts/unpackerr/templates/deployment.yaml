@@ -57,6 +57,9 @@ spec:
             # ponytail: no /config volume, so UI settings saves and queue history don't survive a restart; env stays the source of truth
             - name: UN_WEBSERVER_UI_PASSWORD
               value: "noauth"
+            # noauth only applies to requests from trusted upstreams: the Tailscale ingress proxy pod (pod CIDR)
+            - name: UN_WEBSERVER_UPSTREAMS_0
+              value: "10.244.0.0/16"
           ports:
             - name: http
               containerPort: 5656
