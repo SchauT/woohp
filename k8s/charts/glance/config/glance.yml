@@ -96,6 +96,10 @@ pages:
                 url: https://qui.raccoon-pence.ts.net/
                 check-url: http://qui.media.svc.woohp.local:7476
                 icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/qui.png
+              - title: Unpackerr
+                url: https://unpackerr.raccoon-pence.ts.net/
+                check-url: http://unpackerr.media.svc.woohp.local:5656
+                icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/unpackerr.png
               - title: Bazarr
                 url: https://bazarr.raccoon-pence.ts.net/
                 check-url: http://bazarr.media.svc.woohp.local:6767

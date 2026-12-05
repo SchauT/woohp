@@ -1,13 +1,13 @@
 image:
   repository: ghcr.io/recyclarr/recyclarr
   pullPolicy: IfNotPresent
-  tag: "8.8.1"
+  tag: "9.0.0"
 
-# Daily, Europe/Paris
-schedule: "0 4 * * *"
+# Sync schedule: config/settings.yml (server.schedule.cron), evaluated in this TZ
 timeZone: "Europe/Paris"
 
-# apiKeys provided via secrets.yaml
+# apiKeys provided via secrets.yaml (apiKey: recyclarr server API key, >= 32 chars)
+apiKey: ""
 sonarr:
   apiKey: ""
 radarr:

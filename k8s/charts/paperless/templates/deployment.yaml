@@ -28,6 +28,10 @@ spec:
               value: {{ .Values.env.TZ | quote }}
             - name: PAPERLESS_URL
               value: {{ .Values.env.url | quote }}
+            # ponytail: since v3.5 PAPERLESS_URL restricts allowed hosts to its hostname, so kubelet
+            # probes (Host = pod IP) and the Glance check get 400. "*" = the v2 default; tailnet-only app.
+            - name: PAPERLESS_ALLOWED_HOSTS
+              value: "*"
             - name: PAPERLESS_OCR_LANGUAGE
               value: {{ .Values.env.ocrLanguage | quote }}
             - name: PAPERLESS_TASK_WORKERS
