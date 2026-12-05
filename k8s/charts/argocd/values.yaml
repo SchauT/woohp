@@ -6,7 +6,8 @@ argo-cd:
     cm:
       # Compte read-only pour le widget Glance (token via `argocd account generate-token --account glance`)
       accounts.glance: apiKey
-      # Backups VolSync : un backup en échec passe l'app `backups` en Degraded, visible dans le widget Glance
+      # Backups VolSync : un backup en échec passe l'app `backups` en Degraded, visible dans le widget Glance.
+      # Le widget Glance "Backups" (glance/config/backups-health.yml) lit la date dans "Dernier backup : <date>" : garder ce format.
       resource.customizations.health.volsync.backube_ReplicationSource: |
         hs = {status = "Progressing", message = "En attente du premier backup"}
         if obj.status == nil then

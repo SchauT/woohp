@@ -1,0 +1,48 @@
+# Vert si chaque ReplicationSource VolSync a un dernier backup réussi de moins de 26 h
+# (backups de 04:00 à 04:34 UTC : 26 h évite un faux rouge chaque nuit).
+# La date vient du message du health check ArgoCD "Dernier backup : <date>"
+# (k8s/charts/argocd/values.yaml) : changer ce message casse ce widget.
+- type: custom-api
+  title: "Backups"
+  cache: 5m
+  title-url: https://argo.raccoon-pence.ts.net/applications/argocd/backups
+  url: https://argocd-server.argocd.svc.woohp.local/api/v1/applications/backups/resource-tree
+  allow-insecure: true
+  headers:
+    Authorization: Bearer ${ARGOCD_TOKEN}
+    Accept: application/json
+
+  template: |
+    {{ $limit := offsetNow "-26h" }}
+    {{ $total := 0 }}
+    {{ $ok := 0 }}
+    {{ range .JSON.Array "nodes" }}
+      {{ if eq (.String "kind") "ReplicationSource" }}
+        {{ $total = add $total 1 }}
+        {{ if and (eq (.String "health.status") "Healthy") (not ((parseTime "RFC3339" (trimPrefix "Dernier backup : " (.String "health.message"))).Before $limit)) }}{{ $ok = add $ok 1 }}{{ end }}
+      {{ end }}
+    {{ end }}
+
+    <div class="flex flex-column gap-10">
+      <div class="text-center">
+        <div class="size-h3 {{ if and (gt $total 0) (eq $ok $total) }}color-positive{{ else }}color-negative{{ end }}">{{ $ok }} / {{ $total }}</div>
+        <div class="size-h5 uppercase">Backups OK</div>
+      </div>
+
+      {{ if ne $ok $total }}
+      <ul class="list list-gap-2">
+        {{ range .JSON.Array "nodes" }}
+          {{ if eq (.String "kind") "ReplicationSource" }}
+            {{ $h := .String "health.status" }}
+            {{ $stale := (parseTime "RFC3339" (trimPrefix "Dernier backup : " (.String "health.message"))).Before $limit }}
+            {{ if or (ne $h "Healthy") $stale }}
+            <li class="flex justify-between">
+              <span class="color-highlight text-truncate">{{ .String "name" }}</span>
+              <span class="color-negative size-h5">{{ if eq $h "Degraded" }}échec{{ else if eq $h "Progressing" }}jamais{{ else if ne $h "Healthy" }}{{ $h }}{{ else }}&gt; 26 h{{ end }}</span>
+            </li>
+            {{ end }}
+          {{ end }}
+        {{ end }}
+      </ul>
+      {{ end }}
+    </div>

@@ -59,6 +59,7 @@ pages:
               - $include: truenas-pools.yml
               - $include: argocd-apps.yml
               - $include: longhorn-health.yml
+              - $include: backups-health.yml
 
           - type: monitor
             cache: 1m
