@@ -142,10 +142,6 @@ pages:
                 url: https://snapotter.raccoon-pence.ts.net/
                 check-url: http://snapotter.tooling.svc.woohp.local:1349
                 icon: https://snapotter.com/favicon.ico
-              - title: Backrest
-                url: https://backrest.raccoon-pence.ts.net/
-                check-url: http://backrest.backrest.svc.woohp.local
-                icon: mdi:backup-restore
               - title: Homelable
                 url: https://homelable.raccoon-pence.ts.net/
                 check-url: http://homelable.homelable.svc.woohp.local:80
