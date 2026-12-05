@@ -487,7 +487,7 @@ Longhorn supports online volume expansion (`allowVolumeExpansion: true`). The fi
 
 ## Media Quality Profiles (Recyclarr)
 
-`k8s/charts/recyclarr` is a daily CronJob (04:00 Europe/Paris) that syncs TRaSH Guides custom formats, scores and quality sizes into Sonarr/Radarr. Config: `k8s/charts/recyclarr/config/recyclarr.yml`.
+`k8s/charts/recyclarr` (v9+) is a server Deployment that syncs TRaSH Guides custom formats, scores and quality sizes into Sonarr/Radarr daily at 04:00 Europe/Paris. Config: `k8s/charts/recyclarr/config/recyclarr.yml`; schedule: `server.schedule.cron` in `config/settings.yml` (evaluated in `TZ`). The server needs `RECYCLARR_API_KEY` (≥ 32 chars, `apiKey` in `secrets.yaml`) or it won't start.
 
 - Profiles: `[French MULTi.VF]` (Sonarr series, Radarr default) and `[French MULTi.VO]` (Sonarr anime, Radarr films where no VF exists). Both prefer MULTi (VF+VO, +500); MULTi.VO also accepts VOSTFR-only.
 - Seerr: Sonarr server uses MULTi.VF as default profile and MULTi.VO as *anime* profile (anime = TMDB `anime` keyword), so requests land on the right profile.
@@ -500,11 +500,11 @@ Longhorn supports online volume expansion (`allowVolumeExpansion: true`). The fi
 Run a sync now / preview a config change:
 
 ```bash
-kubectl -n media create job recyclarr-manual-$(date +%s) --from=cronjob/recyclarr
-kubectl -n media logs -f job/<job-name>
+kubectl -n media exec deploy/recyclarr -- recyclarr sync --preview   # dry run
+kubectl -n media exec deploy/recyclarr -- recyclarr sync
 ```
 
-**Pitfall**: without `--log`, Recyclarr prints nothing for config errors (e.g. duplicate instance names across sonarr/radarr) and still exits 0. The CronJob passes `--log info`; use `--log debug` with `sync --preview` to see what would change.
+**Pitfall**: since v9, container args no longer run CLI commands (the entrypoint exits 1), so a one-shot CronJob no longer works. An invalid config stops the server at startup (pod CrashLoop) instead of a silent exit 0. State is an `emptyDir`: after a pod restart the first sync re-adopts existing CFs/profiles by name (`already existed in the service ... Recyclarr now manages it`), which is expected.
 
 ## Torrent Cleanup (qui)
 
