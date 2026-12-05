@@ -1,5 +1,6 @@
 # Charge des nœuds (CPU, RAM, disque, température) depuis Beszel.
-# Widget communautaire beszel-server-stats (glanceapp/community-widgets), seules les options sont adaptées.
+# Widget communautaire beszel-server-stats (glanceapp/community-widgets). Adapté : options, et charge moyenne
+# lue dans info.la (Beszel >= 0.12 a remplacé info.l1/info.l15) ; la barre CPU suit le % CPU.
 - type: custom-api
   title: Nœuds
   title-url: https://beszel.raccoon-pence.ts.net/
@@ -88,8 +89,9 @@
         {{ $systemTemp := $system.Float "info.dt"}}
 
         {{ $cpuLoad := $system.Float "info.cpu" }}
-        {{ $cpuLoad1m := $system.Float "info.l1" }}
-        {{ $cpuLoad15m := $system.Float "info.l15" }}
+        {{/* Beszel >= 0.12 : charge moyenne dans info.la = [1m, 5m, 15m] (valeurs brutes, pas des %) */}}
+        {{ $cpuLoad1m := $system.Float "info.la.0" }}
+        {{ $cpuLoad15m := $system.Float "info.la.2" }}
 
         {{ $memoryUsedPercent := $system.Float "info.mp" }}
 
@@ -168,14 +170,14 @@
               <div data-popover-type="html">
                 <div data-popover-html>
                   <div class="flex">
-                    <div class="size-h5">1M AVG</div>
+                    <div class="size-h5">LOAD 1M</div>
                     <div class="value-separator"></div>
-                    <div class="color-highlight text-very-compact">{{ printf "%.1f" $cpuLoad1m }} <span class="color-base size-h5">%</span></div>
+                    <div class="color-highlight text-very-compact">{{ printf "%.2f" $cpuLoad1m }}</div>
                   </div>
                   <div class="flex margin-top-3">
-                    <div class="size-h5">15M AVG</div>
+                    <div class="size-h5">LOAD 15M</div>
                     <div class="value-separator"></div>
-                    <div class="color-highlight text-very-compact">{{ printf "%.1f" $cpuLoad15m }} <span class="color-base size-h5">%</span></div>
+                    <div class="color-highlight text-very-compact">{{ printf "%.2f" $cpuLoad15m }}</div>
                   </div>
                   <div class="flex margin-top-3">
                     <div class="size-h5">TEMP C</div>
@@ -185,8 +187,7 @@
                 </div>
 
                 <div class="progress-bar progress-bar-combined">
-                  <div class="progress-value{{ if ge $cpuLoad1m 85.0 }} progress-value-notice{{ end }}" style="--percent: {{ $cpuLoad1m }}"></div>
-                  <div class="progress-value{{ if ge $cpuLoad15m 85.0 }} progress-value-notice{{ end }}" style="--percent: {{ $cpuLoad15m }}"></div>
+                  <div class="progress-value{{ if ge $cpuLoad 85.0 }} progress-value-notice{{ end }}" style="--percent: {{ $cpuLoad }}"></div>
                 </div>
               </div>
             </div>
