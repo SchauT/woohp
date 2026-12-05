@@ -32,3 +32,10 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 app.kubernetes.io/name: {{ include "paperless.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
+
+{{/* Own name label: with the app's selectorLabels, redis pods also matched the paperless Deployment/Service selector */}}
+{{- define "paperless.redisSelectorLabels" -}}
+app.kubernetes.io/name: {{ include "paperless.name" . }}-redis
+app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/component: redis
+{{- end }}

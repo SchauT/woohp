@@ -13,5 +13,4 @@ spec:
       protocol: TCP
       name: redis
   selector:
-    {{- include "paperless.selectorLabels" . | nindent 4 }}
-    app.kubernetes.io/component: redis
+    {{- include "paperless.redisSelectorLabels" . | nindent 4 }}

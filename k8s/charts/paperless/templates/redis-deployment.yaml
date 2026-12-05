@@ -11,13 +11,11 @@ spec:
     type: Recreate
   selector:
     matchLabels:
-      {{- include "paperless.selectorLabels" . | nindent 6 }}
-      app.kubernetes.io/component: redis
+      {{- include "paperless.redisSelectorLabels" . | nindent 6 }}
   template:
     metadata:
       labels:
-        {{- include "paperless.labels" . | nindent 8 }}
-        app.kubernetes.io/component: redis
+        {{- include "paperless.redisSelectorLabels" . | nindent 8 }}
     spec:
       containers:
         - name: redis
