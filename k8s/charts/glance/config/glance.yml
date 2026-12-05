@@ -46,21 +46,6 @@ pages:
 
       - size: full
         widgets:
-          - type: split-column
-            max-columns: 2
-            widgets:
-              - $include: jellyfin-stats.yml
-              - $include: seerr-stats.yml
-
-          - type: split-column
-            max-columns: 2
-            widgets:
-              - $include: gluetun-vpn-status.yml
-              - $include: truenas-pools.yml
-              - $include: argocd-apps.yml
-              - $include: longhorn-health.yml
-              - $include: backups-health.yml
-
           - type: monitor
             cache: 1m
             title: Services
@@ -154,8 +139,6 @@ pages:
 
       - size: small
         widgets:
-          - $include: qbittorrent-stats.yml
-
           - type: search
             search-engine: duckduckgo
             bangs:
@@ -206,6 +189,33 @@ pages:
                   - title: Prime Video
                     url: https://www.primevideo.com/
                     icon: si:amazon
+
+  - name: System
+    columns:
+      - size: full
+        widgets:
+          # Santé du cluster
+          - type: split-column
+            max-columns: 4
+            widgets:
+              - $include: backups-health.yml
+              - $include: argocd-apps.yml
+              - $include: longhorn-health.yml
+              - $include: truenas-pools.yml
+
+          # Téléchargements (derrière le VPN)
+          - type: split-column
+            max-columns: 2
+            widgets:
+              - $include: gluetun-vpn-status.yml
+              - $include: qbittorrent-stats.yml
+
+          # Médias
+          - type: split-column
+            max-columns: 2
+            widgets:
+              - $include: jellyfin-stats.yml
+              - $include: seerr-stats.yml
 
   - name: News & Feeds
     columns:
@@ -379,19 +389,3 @@ pages:
             url: https://www.cert.ssi.gouv.fr/feed/
             limit: 6
             collapse-after: 4
-
-  - name: System
-    columns:
-      - size: full
-        widgets:
-          - type: server-stats
-            title: Server Statistics
-            servers:
-              - type: local
-                name: AuschHome Server
-                hide-mountpoints-by-default: true
-                mountpoints:
-                  "/":
-                    hide: false
-                  "/var/auschome":
-                    hide: false
