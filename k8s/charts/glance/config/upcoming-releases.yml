@@ -1,22 +1,18 @@
-# Calendrier du mois façon widget "calendar" de Glance (mêmes classes CSS, 6 semaines) avec les sorties.
+# Calendrier façon widget "calendar" de Glance (mêmes classes CSS, 6 semaines) avec les sorties
+# Sonarr (point violet = épisode) et Radarr (point orange = sortie numérique d'un film).
 # Pas de classe "calendar" sur le conteneur : le JS de Glance la remplace par son propre calendrier.
-# Sonarr (point violet = épisode) et Radarr (point vert = film : cinéma, numérique ou physique).
-# Survol d'un jour marqué : bulle avec les sorties du jour. Les affiches viennent des URL publiques
-# TMDB/TVDB (remoteUrl) : les clés d'API ne servent qu'aux requêtes de Glance et n'arrivent pas au navigateur.
+# Flèches sans JS (Glance n'exécute pas de script ici) : un radio caché par mois, les flèches sont des <label>.
+# Affiches : URL publiques TMDB/TVDB (remoteUrl), les clés d'API n'arrivent pas au navigateur.
 - type: custom-api
   title: "Sorties"
   cache: 1h
   title-url: https://sonarr.raccoon-pence.ts.net/calendar
   template: |
     {{ $today := formatTime "DateOnly" now }}
-    {{ $first := parseTime "DateOnly" (concat (formatTime "2006-01" now) "-01") }}
-    {{/* la grille commence le lundi qui précède (ou est) le 1er du mois */}}
-    {{ $wd := formatTime "Mon" $first }}
-    {{ $back := 0 }}
-    {{ if eq $wd "Tue" }}{{ $back = -1 }}{{ else if eq $wd "Wed" }}{{ $back = -2 }}{{ else if eq $wd "Thu" }}{{ $back = -3 }}{{ else if eq $wd "Fri" }}{{ $back = -4 }}{{ else if eq $wd "Sat" }}{{ $back = -5 }}{{ else if eq $wd "Sun" }}{{ $back = -6 }}{{ end }}
-    {{ $gridStart := $first.AddDate 0 0 $back }}
-    {{ $start := formatTime "DateOnly" $gridStart }}
-    {{ $end := formatTime "DateOnly" ($gridStart.AddDate 0 0 42) }}
+    {{ $cur := parseTime "DateOnly" (concat (formatTime "2006-01" now) "-01") }}
+    {{/* mois affichables : le précédent (index 0), le courant (1) et les 3 suivants */}}
+    {{ $start := formatTime "DateOnly" ($cur.AddDate 0 -1 -7) }}
+    {{ $end := formatTime "DateOnly" ($cur.AddDate 0 4 14) }}
 
     {{ $eps := newRequest "http://sonarr.media.svc.woohp.local:8989/api/v3/calendar"
         | withHeader "X-Api-Key" "${SONARR_API_KEY}"
@@ -34,69 +30,95 @@
     {{ $epList := $eps.JSON.Array "" }}
     {{ $filmList := $films.JSON.Array "" }}
 
+    <style>
+      .rel-radio, .rel-month { display: none; }
+      #rel-r0:checked ~ .rel-m0, #rel-r1:checked ~ .rel-m1, #rel-r2:checked ~ .rel-m2,
+      #rel-r3:checked ~ .rel-m3, #rel-r4:checked ~ .rel-m4 { display: block; }
+      .rel-dot { width: 5px; height: 5px; border-radius: 50%; }
+      .rel-serie { background: var(--color-primary); }
+      .rel-film { background: hsl(28, 90%, 60%); }
+    </style>
+
     <div>
-      <div class="size-h2 color-highlight">
-        {{ formatTime "January" $first | replaceAll "January" "Janvier" | replaceAll "February" "Février" | replaceAll "March" "Mars" | replaceAll "April" "Avril" | replaceAll "May" "Mai" | replaceAll "June" "Juin" | replaceAll "July" "Juillet" | replaceAll "August" "Août" | replaceAll "September" "Septembre" | replaceAll "October" "Octobre" | replaceAll "November" "Novembre" | replaceAll "December" "Décembre" }}
-        <span class="size-h3">{{ formatTime "2006" $first }}</span>
-      </div>
+      <input type="radio" name="rel-month" id="rel-r0" class="rel-radio">
+      <input type="radio" name="rel-month" id="rel-r1" class="rel-radio" checked>
+      <input type="radio" name="rel-month" id="rel-r2" class="rel-radio">
+      <input type="radio" name="rel-month" id="rel-r3" class="rel-radio">
+      <input type="radio" name="rel-month" id="rel-r4" class="rel-radio">
 
-      <div class="calendar-dates margin-top-15">
-        <div class="size-h6 color-subdue">Lu</div><div class="size-h6 color-subdue">Ma</div><div class="size-h6 color-subdue">Me</div><div class="size-h6 color-subdue">Je</div><div class="size-h6 color-subdue">Ve</div><div class="size-h6 color-subdue">Sa</div><div class="size-h6 color-subdue">Di</div>
-      </div>
+      {{ range $k := 5 }}
+      {{ $first := $cur.AddDate 0 (add $k -1) 0 }}
+      {{/* la grille commence le lundi qui précède (ou est) le 1er du mois */}}
+      {{ $wd := formatTime "Mon" $first }}
+      {{ $back := 0 }}
+      {{ if eq $wd "Tue" }}{{ $back = -1 }}{{ else if eq $wd "Wed" }}{{ $back = -2 }}{{ else if eq $wd "Thu" }}{{ $back = -3 }}{{ else if eq $wd "Fri" }}{{ $back = -4 }}{{ else if eq $wd "Sat" }}{{ $back = -5 }}{{ else if eq $wd "Sun" }}{{ $back = -6 }}{{ end }}
+      {{ $gridStart := $first.AddDate 0 0 $back }}
 
-      <div class="calendar-dates margin-top-3">
-      {{ range $i := 42 }}
-        {{ $d := $gridStart.AddDate 0 0 $i }}
-        {{ $ds := formatTime "DateOnly" $d }}
-        {{ $hasSerie := false }}{{ $hasFilm := false }}
-        {{ range $epList }}{{ if eq (.String "airDate") $ds }}{{ $hasSerie = true }}{{ end }}{{ end }}
-        {{ range $filmList }}{{ if or (eq (findMatch "^[0-9-]{10}" (.String "inCinemas")) $ds) (eq (findMatch "^[0-9-]{10}" (.String "digitalRelease")) $ds) (eq (findMatch "^[0-9-]{10}" (.String "physicalRelease")) $ds) }}{{ $hasFilm = true }}{{ end }}{{ end }}
-        <div class="calendar-date{{ if ne (formatTime "01" $d) (formatTime "01" $first) }} calendar-spillover-date{{ end }}{{ if eq $ds $today }} calendar-current-date{{ end }}"{{ if or $hasSerie $hasFilm }} data-popover-type="html" data-popover-position="above" data-popover-show-delay="100" style="cursor: pointer;"{{ end }}>
-          {{ formatTime "2" $d }}
-          {{ if or $hasSerie $hasFilm }}
-          <div style="position: absolute; left: 0; right: 0; bottom: 1px; display: flex; justify-content: center; gap: 2px;">
-            {{ if $hasSerie }}<span style="width: 5px; height: 5px; border-radius: 50%; background: var(--color-primary);"></span>{{ end }}
-            {{ if $hasFilm }}<span style="width: 5px; height: 5px; border-radius: 50%; background: var(--color-positive);"></span>{{ end }}
+      <div class="rel-month rel-m{{ $k }}">
+        <div class="flex justify-between items-center">
+          <div class="size-h2 color-highlight">
+            {{ formatTime "January" $first | replaceAll "January" "Janvier" | replaceAll "February" "Février" | replaceAll "March" "Mars" | replaceAll "April" "Avril" | replaceAll "May" "Mai" | replaceAll "June" "Juin" | replaceAll "July" "Juillet" | replaceAll "August" "Août" | replaceAll "September" "Septembre" | replaceAll "October" "Octobre" | replaceAll "November" "Novembre" | replaceAll "December" "Décembre" }}
+            <span class="size-h3">{{ formatTime "2006" $first }}</span>
           </div>
-          <div data-popover-html>
-            <div class="size-h5 color-highlight">{{ formatTime "02/01" $d }}</div>
-            <ul class="list list-gap-10 margin-top-10" style="text-align: left;">
-              {{ range $epList }}{{ if eq (.String "airDate") $ds }}
-                {{ $poster := "" }}{{ range .Array "series.images" }}{{ if eq (.String "coverType") "poster" }}{{ $poster = .String "remoteUrl" }}{{ end }}{{ end }}
-                <li class="flex gap-10 items-center">
-                  {{ if $poster }}<img src="{{ $poster }}" alt="" loading="lazy" style="width: 2.5rem; border-radius: 3px;">{{ end }}
-                  <div>
-                    <div><span style="color: var(--color-primary);">●</span> <strong class="color-highlight">{{ .String "series.title" }}</strong></div>
-                    <div class="size-h6 color-subdue">{{ printf "S%02dE%02d" (.Int "seasonNumber") (.Int "episodeNumber") }} · {{ .String "title" }}</div>
-                  </div>
-                </li>
-              {{ end }}{{ end }}
-              {{ range $filmList }}
-                {{ $kind := "" }}
-                {{ if eq (findMatch "^[0-9-]{10}" (.String "digitalRelease")) $ds }}{{ $kind = "sortie numérique" }}
-                {{ else if eq (findMatch "^[0-9-]{10}" (.String "physicalRelease")) $ds }}{{ $kind = "sortie physique" }}
-                {{ else if eq (findMatch "^[0-9-]{10}" (.String "inCinemas")) $ds }}{{ $kind = "au cinéma" }}{{ end }}
-                {{ if $kind }}
-                {{ $poster := "" }}{{ range .Array "images" }}{{ if eq (.String "coverType") "poster" }}{{ $poster = .String "remoteUrl" }}{{ end }}{{ end }}
-                <li class="flex gap-10 items-center">
-                  {{ if $poster }}<img src="{{ $poster }}" alt="" loading="lazy" style="width: 2.5rem; border-radius: 3px;">{{ end }}
-                  <div>
-                    <div><span style="color: var(--color-positive);">●</span> <strong class="color-highlight">{{ .String "title" }}</strong></div>
-                    <div class="size-h6 color-subdue">Film · {{ $kind }}</div>
-                  </div>
-                </li>
-                {{ end }}
-              {{ end }}
-            </ul>
+          <div class="flex gap-7 items-center">
+            {{ if gt $k 0 }}<label for="rel-r{{ add $k -1 }}" class="calendar-header-button" title="Mois précédent"><svg stroke="var(--color-text-base)" fill="none" viewBox="0 0 24 24" stroke-width="1.5" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg></label>{{ end }}
+            {{ if lt $k 4 }}<label for="rel-r{{ add $k 1 }}" class="calendar-header-button" title="Mois suivant"><svg stroke="var(--color-text-base)" fill="none" viewBox="0 0 24 24" stroke-width="1.5" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg></label>{{ end }}
           </div>
-          {{ end }}
         </div>
-      {{ end }}
+
+        <div class="calendar-dates margin-top-15">
+          <div class="size-h6 color-subdue">Lu</div><div class="size-h6 color-subdue">Ma</div><div class="size-h6 color-subdue">Me</div><div class="size-h6 color-subdue">Je</div><div class="size-h6 color-subdue">Ve</div><div class="size-h6 color-subdue">Sa</div><div class="size-h6 color-subdue">Di</div>
+        </div>
+
+        <div class="calendar-dates margin-top-3">
+        {{ range $i := 42 }}
+          {{ $d := $gridStart.AddDate 0 0 $i }}
+          {{ $ds := formatTime "DateOnly" $d }}
+          {{ $hasSerie := false }}{{ $hasFilm := false }}
+          {{ range $epList }}{{ if eq (.String "airDate") $ds }}{{ $hasSerie = true }}{{ end }}{{ end }}
+          {{ range $filmList }}{{ if eq (findMatch "^[0-9-]{10}" (.String "digitalRelease")) $ds }}{{ $hasFilm = true }}{{ end }}{{ end }}
+          <div class="calendar-date{{ if ne (formatTime "01" $d) (formatTime "01" $first) }} calendar-spillover-date{{ end }}{{ if eq $ds $today }} calendar-current-date{{ end }}"{{ if or $hasSerie $hasFilm }} data-popover-type="html" data-popover-position="above" data-popover-show-delay="100" style="cursor: pointer;"{{ end }}>
+            {{ formatTime "2" $d }}
+            {{ if or $hasSerie $hasFilm }}
+            <div style="position: absolute; left: 0; right: 0; bottom: 1px; display: flex; justify-content: center; gap: 2px;">
+              {{ if $hasSerie }}<span class="rel-dot rel-serie"></span>{{ end }}
+              {{ if $hasFilm }}<span class="rel-dot rel-film"></span>{{ end }}
+            </div>
+            <div data-popover-html>
+              <div class="size-h5 color-highlight">{{ formatTime "02/01" $d }}</div>
+              <ul class="list list-gap-10 margin-top-10" style="text-align: left;">
+                {{ range $epList }}{{ if eq (.String "airDate") $ds }}
+                  {{ $poster := "" }}{{ range .Array "series.images" }}{{ if eq (.String "coverType") "poster" }}{{ $poster = .String "remoteUrl" }}{{ end }}{{ end }}
+                  <li class="flex gap-10 items-center">
+                    {{ if $poster }}<img src="{{ $poster }}" alt="" loading="lazy" style="width: 2.5rem; border-radius: 3px;">{{ end }}
+                    <div>
+                      <div><span style="color: var(--color-primary);">●</span> <strong class="color-highlight">{{ .String "series.title" }}</strong></div>
+                      <div class="size-h6 color-subdue">{{ printf "S%02dE%02d" (.Int "seasonNumber") (.Int "episodeNumber") }} · {{ .String "title" }}</div>
+                    </div>
+                  </li>
+                {{ end }}{{ end }}
+                {{ range $filmList }}{{ if eq (findMatch "^[0-9-]{10}" (.String "digitalRelease")) $ds }}
+                  {{ $poster := "" }}{{ range .Array "images" }}{{ if eq (.String "coverType") "poster" }}{{ $poster = .String "remoteUrl" }}{{ end }}{{ end }}
+                  <li class="flex gap-10 items-center">
+                    {{ if $poster }}<img src="{{ $poster }}" alt="" loading="lazy" style="width: 2.5rem; border-radius: 3px;">{{ end }}
+                    <div>
+                      <div><span style="color: hsl(28, 90%, 60%);">●</span> <strong class="color-highlight">{{ .String "title" }}</strong></div>
+                      <div class="size-h6 color-subdue">Film · sortie numérique</div>
+                    </div>
+                  </li>
+                {{ end }}{{ end }}
+              </ul>
+            </div>
+            {{ end }}
+          </div>
+        {{ end }}
+        </div>
       </div>
+      {{ end }}
 
       <div class="flex justify-center gap-15 margin-top-10 size-h6 color-subdue">
         <span><span style="color: var(--color-primary);">●</span> série</span>
-        <span><span style="color: var(--color-positive);">●</span> film</span>
+        <span><span style="color: hsl(28, 90%, 60%);">●</span> film (numérique)</span>
       </div>
       {{ if ne $eps.Response.StatusCode 200 }}<p class="color-negative size-h6 margin-top-5">Sonarr : {{ $eps.Response.Status }}</p>{{ end }}
       {{ if ne $films.Response.StatusCode 200 }}<p class="color-negative size-h6 margin-top-5">Radarr : {{ $films.Response.Status }}</p>{{ end }}
