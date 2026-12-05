@@ -1,0 +1,103 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "recyclarr.fullname" . }}
+  labels:
+    {{- include "recyclarr.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "recyclarr.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "recyclarr.selectorLabels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ (.Files.Glob "config/**").AsConfig | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        # v9+: the image runs a server; it syncs on server.schedule (config/settings.yml).
+        # Manual sync: kubectl -n media exec deploy/recyclarr -- recyclarr sync
+        - name: recyclarr
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          env:
+            # The schedule cron is evaluated in TZ
+            - name: TZ
+              value: {{ .Values.timeZone | quote }}
+            - name: RECYCLARR_STATE_DIR
+              value: /state
+            - name: RECYCLARR_DATA_DIR
+              value: /data
+            - name: RECYCLARR_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "recyclarr.fullname" . }}
+                  key: api-key
+            - name: SONARR_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "recyclarr.fullname" . }}
+                  key: sonarr-api-key
+            - name: RADARR_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "recyclarr.fullname" . }}
+                  key: radarr-api-key
+          ports:
+            - name: http
+              containerPort: 7982
+            - name: management
+              containerPort: 7983
+          startupProbe:
+            httpGet:
+              path: /livez
+              port: management
+            periodSeconds: 2
+            failureThreshold: 150
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: management
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: management
+            periodSeconds: 5
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: state
+              mountPath: /state
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "recyclarr.fullname" . }}
+        # ponytail: emptyDir, state (synced-resource cache) is lost on pod restart, same as the v8 CronJob; profiles/CFs are matched by name. PVC if that ever bites.
+        - name: state
+          emptyDir: {}
+        # Guide repos and logs, re-cloned on start
+        - name: data
+          emptyDir: {}

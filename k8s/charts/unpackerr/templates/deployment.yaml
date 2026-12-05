@@ -53,6 +53,14 @@ spec:
               value: "2m"
             - name: UN_START_DELAY
               value: "1m"
+            # Web UI (v1+): no login, the tailnet is the boundary (same as Radarr's External auth).
+            # ponytail: no /config volume, so UI settings saves and queue history don't survive a restart; env stays the source of truth
+            - name: UN_WEBSERVER_UI_PASSWORD
+              value: "noauth"
+          ports:
+            - name: http
+              containerPort: 5656
+              protocol: TCP
           livenessProbe:
             exec:
               command:

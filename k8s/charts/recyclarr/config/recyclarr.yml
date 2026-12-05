@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://schemas.recyclarr.dev/v8/config-schema.json
+# yaml-language-server: $schema=https://schemas.recyclarr.dev/v9/config-schema.json
 # TRaSH Guides French profiles (MULTi = VF + VO preferred).
 # Extra penalty on audio/video the Apple TV can't decode natively (DTS, TrueHD, VC-1):
 # -300 keeps MULTi DTS (+500-300) above VF-only EAC3 (0), but below MULTi EAC3 (+500).
