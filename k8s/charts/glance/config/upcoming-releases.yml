@@ -1,4 +1,5 @@
-# Calendrier du mois façon widget "calendar" de Glance (mêmes classes CSS, 6 semaines) avec les sorties
+# Calendrier du mois façon widget "calendar" de Glance (mêmes classes CSS, 6 semaines) avec les sorties.
+# Pas de classe "calendar" sur le conteneur : le JS de Glance la remplace par son propre calendrier.
 # Sonarr (point violet = épisode) et Radarr (point vert = film : cinéma, numérique ou physique).
 # Survol d'un jour marqué : bulle avec les sorties du jour. Les affiches viennent des URL publiques
 # TMDB/TVDB (remoteUrl) : les clés d'API ne servent qu'aux requêtes de Glance et n'arrivent pas au navigateur.
@@ -33,7 +34,7 @@
     {{ $epList := $eps.JSON.Array "" }}
     {{ $filmList := $films.JSON.Array "" }}
 
-    <div class="calendar">
+    <div>
       <div class="size-h2 color-highlight">
         {{ formatTime "January" $first | replaceAll "January" "Janvier" | replaceAll "February" "Février" | replaceAll "March" "Mars" | replaceAll "April" "Avril" | replaceAll "May" "Mai" | replaceAll "June" "Juin" | replaceAll "July" "Juillet" | replaceAll "August" "Août" | replaceAll "September" "Septembre" | replaceAll "October" "Octobre" | replaceAll "November" "Novembre" | replaceAll "December" "Décembre" }}
         <span class="size-h3">{{ formatTime "2006" $first }}</span>
