@@ -50,8 +50,7 @@ databases:
   - { namespace: n8n, cluster: n8n-db }
   - { namespace: tooling, cluster: snapotter-db }
 
-# Backrest : interface web en lecture sur les dépôts restic ci-dessus (https://backrest.raccoon-pence.ts.net).
-# Config régénérée à chaque démarrage depuis ces values : les changements faits dans l'UI sont perdus au redémarrage.
+# Interface web en lecture sur les dépôts restic ci-dessus (config as code)
 backrest:
   image: ghcr.io/garethgeorge/backrest:v1.14.1
   user: Ausch # mot de passe : backrestPasswordBcrypt dans secrets.yaml
