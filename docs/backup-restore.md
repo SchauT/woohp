@@ -12,6 +12,7 @@ Nightly, incremental, client-side encrypted backups of the Longhorn PVCs to a Ba
 | B2 key and restic password (SOPS) | `k8s/charts/backups/secrets.yaml` |
 | restic cache StorageClass (1 replica) | `k8s/charts/longhorn/templates/storageclass-cache.yaml` |
 | Health check (`backups` app turns Degraded on failure) | `k8s/charts/argocd/values.yaml` → `configs.cm` |
+| Backrest web UI | `k8s/charts/backups/templates/backrest.yaml` |
 
 - One `ReplicationSource` per PVC, in the PVC's namespace. Each one has its own restic repo: `s3:https://s3.eu-central-003.backblazeb2.com/woohp-backups/<namespace>/<pvc>`.
 - `copyMethod: Clone`: VolSync clones the PVC (Longhorn CSI clone), backs up the clone, then deletes it. The app keeps running.
@@ -66,6 +67,16 @@ The `backups` ArgoCD app (and the Glance argocd-apps widget) shows `Degraded` wh
 ## Run a backup now
 
 Set `manualTrigger` in `k8s/charts/backups/values.yaml` to a new value (e.g. `2026-12-04-a`) and push. Every PVC is backed up once. Set it back to `""` afterwards to return to the schedule.
+
+## Backrest UI (browse snapshots, grab a file)
+
+`https://backrest.raccoon-pence.ts.net` (tailnet only), user `thomas`, password in 1Password. Deployed by the `backups` chart (`templates/backrest.yaml`, namespace `backrest`).
+
+- **Read-mostly.** VolSync stays the only writer: no Backrest plans, prune disabled, `autoUnlock: false`. Backrest only lists and browses snapshots, restores files, and runs `restic check` on the 1st of each month at 14:00 (reads 5% of the data, free under B2's 3x egress allowance).
+- **Config comes from git.** `config.json` is rendered from the `volumes`/`databases` lists and secrets, then copied into the pod at each start. A PVC added to the backups shows up in Backrest automatically. Changes made in the UI are lost at the next restart.
+- `autoInitialize: true` is required because Backrest needs each repo's id (`guid`). On an existing repo it only reads it. On a repo VolSync has not created yet, it runs `restic init` with the same password, and VolSync reuses that repo.
+- Change the password: run `htpasswd -nBC 10 thomas | cut -d: -f2 | tr -d '\n' | base64` and put the result in `backrestPasswordBcrypt` (`cd k8s && sops charts/backups/secrets.yaml`).
+- A Backrest operation holds a restic lock. If VolSync's weekly prune hits it, VolSync fails with `repository is already locked` (`backups` turns Degraded) and retries at the next run.
 
 ## Restore a PVC in place
 
