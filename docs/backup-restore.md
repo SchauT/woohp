@@ -70,12 +70,12 @@ Set `manualTrigger` in `k8s/charts/backups/values.yaml` to a new value (e.g. `20
 
 ## Backrest UI (browse snapshots, grab a file)
 
-`https://backrest.raccoon-pence.ts.net` (tailnet only), user `thomas`, password in 1Password. Deployed by the `backups` chart (`templates/backrest.yaml`, namespace `backrest`).
+`https://backrest.raccoon-pence.ts.net` (tailnet only), user `Ausch`, password in 1Password. Deployed by the `backups` chart (`templates/backrest.yaml`, namespace `backrest`).
 
 - **Read-mostly.** VolSync stays the only writer: no Backrest plans, prune disabled, `autoUnlock: false`. Backrest only lists and browses snapshots, restores files, and runs `restic check` on the 1st of each month at 14:00 (reads 5% of the data, free under B2's 3x egress allowance).
 - **Config comes from git.** `config.json` is rendered from the `volumes`/`databases` lists and secrets, then copied into the pod at each start. A PVC added to the backups shows up in Backrest automatically. Changes made in the UI are lost at the next restart.
 - `autoInitialize: true` is required because Backrest needs each repo's id (`guid`). On an existing repo it only reads it. On a repo VolSync has not created yet, it runs `restic init` with the same password, and VolSync reuses that repo.
-- Change the password: run `htpasswd -nBC 10 thomas | cut -d: -f2 | tr -d '\n' | base64` and put the result in `backrestPasswordBcrypt` (`cd k8s && sops charts/backups/secrets.yaml`).
+- Change the password: run `htpasswd -nBC 10 Ausch | cut -d: -f2 | tr -d '\n' | base64` and put the result in `backrestPasswordBcrypt` (`cd k8s && sops charts/backups/secrets.yaml`).
 - A Backrest operation holds a restic lock. If VolSync's weekly prune hits it, VolSync fails with `repository is already locked` (`backups` turns Degraded) and retries at the next run.
 
 ## Restore a PVC in place
