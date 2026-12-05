@@ -132,6 +132,10 @@ pages:
                 url: https://snapotter.raccoon-pence.ts.net/
                 check-url: http://snapotter.tooling.svc.woohp.local:1349
                 icon: https://snapotter.com/favicon.ico
+              - title: Beszel
+                url: https://beszel.raccoon-pence.ts.net/
+                check-url: http://beszel.beszel.svc.woohp.local:8090
+                icon: si:beszel
               - title: Homelable
                 url: https://homelable.raccoon-pence.ts.net/
                 check-url: http://homelable.homelable.svc.woohp.local:80
@@ -198,6 +202,8 @@ pages:
     columns:
       - size: full
         widgets:
+          - $include: nodes-beszel.yml
+
           # Santé du cluster
           - type: split-column
             max-columns: 4
