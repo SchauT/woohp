@@ -63,36 +63,42 @@
     <div class="size-h6 uppercase color-subdue margin-top-15">Films</div>
     {{ if ne $films.Response.StatusCode 200 }}
       <p class="color-negative">Radarr : {{ $films.Response.Status }}</p>
-    {{ else if eq (len ($films.JSON.Array "")) 0 }}
-      <p class="color-subdue">Rien de prévu sur 14 jours.</p>
     {{ else }}
+      {{ $list := $films.JSON.Array "" }}
+      {{ $count := 0 }}
       <ul class="list list-gap-2 collapsible-container" data-collapse-after="5">
-      {{ range sortByString "digitalRelease" "asc" ($films.JSON.Array "") }}
-        {{/* date de sortie qui tombe dans la fenêtre, par ordre de priorité pour Jellyfin */}}
-        {{ $dig := findMatch "^[0-9-]{10}" (.String "digitalRelease") }}
-        {{ $phy := findMatch "^[0-9-]{10}" (.String "physicalRelease") }}
-        {{ $cin := findMatch "^[0-9-]{10}" (.String "inCinemas") }}
-        {{ $d := "" }}{{ $kind := "" }}
-        {{ if and $dig (ge $dig $today) (le $dig $end) }}{{ $d = $dig }}{{ $kind = "numérique" }}
-        {{ else if and $phy (ge $phy $today) (le $phy $end) }}{{ $d = $phy }}{{ $kind = "physique" }}
-        {{ else if and $cin (ge $cin $today) (le $cin $end) }}{{ $d = $cin }}{{ $kind = "cinéma" }}{{ end }}
-        {{ if $d }}
-        {{ $poster := "" }}
-        {{ range .Array "images" }}{{ if eq (.String "coverType") "poster" }}{{ $poster = .String "remoteUrl" }}{{ end }}{{ end }}
-        <li data-popover-type="html" data-popover-position="above" data-popover-show-delay="300">
-          <div data-popover-html>
-            <div class="flex gap-10">
-              {{ if $poster }}<img src="{{ $poster }}" alt="" loading="lazy" style="width: 6rem; height: auto; border-radius: 4px;">{{ end }}
-              <div>
-                <strong class="color-primary">{{ .String "title" }} ({{ .Int "year" }})</strong>
-                <div class="color-subdue">Sortie {{ $kind }}</div>
-                <p class="margin-top-10" style="max-height: 15rem; overflow-y: auto;">{{ or (.String "overview") "Pas de résumé." }}</p>
+      {{/* jour par jour : un film peut avoir plusieurs dates (cinéma, numérique, physique), on trie sur celle affichée */}}
+      {{ range $i := 15 }}
+        {{ $day := formatTime "DateOnly" (offsetNow (printf "%dh" (mul $i 24))) }}
+        {{ range $list }}
+          {{/* date de sortie qui tombe dans la fenêtre, par ordre de priorité pour Jellyfin */}}
+          {{ $dig := findMatch "^[0-9-]{10}" (.String "digitalRelease") }}
+          {{ $phy := findMatch "^[0-9-]{10}" (.String "physicalRelease") }}
+          {{ $cin := findMatch "^[0-9-]{10}" (.String "inCinemas") }}
+          {{ $d := "" }}{{ $kind := "" }}
+          {{ if and $dig (ge $dig $today) (le $dig $end) }}{{ $d = $dig }}{{ $kind = "numérique" }}
+          {{ else if and $phy (ge $phy $today) (le $phy $end) }}{{ $d = $phy }}{{ $kind = "physique" }}
+          {{ else if and $cin (ge $cin $today) (le $cin $end) }}{{ $d = $cin }}{{ $kind = "cinéma" }}{{ end }}
+          {{ if eq $d $day }}
+          {{ $count = add $count 1 }}
+          {{ $poster := "" }}
+          {{ range .Array "images" }}{{ if eq (.String "coverType") "poster" }}{{ $poster = .String "remoteUrl" }}{{ end }}{{ end }}
+          <li data-popover-type="html" data-popover-position="above" data-popover-show-delay="300">
+            <div data-popover-html>
+              <div class="flex gap-10">
+                {{ if $poster }}<img src="{{ $poster }}" alt="" loading="lazy" style="width: 6rem; height: auto; border-radius: 4px;">{{ end }}
+                <div>
+                  <strong class="color-primary">{{ .String "title" }} ({{ .Int "year" }})</strong>
+                  <div class="color-subdue">Sortie {{ $kind }}</div>
+                  <p class="margin-top-10" style="max-height: 15rem; overflow-y: auto;">{{ or (.String "overview") "Pas de résumé." }}</p>
+                </div>
               </div>
             </div>
-          </div>
-          <div class="text-truncate"><span class="color-subdue size-h6">{{ if eq $d $today }}Auj.{{ else if eq $d $tomorrow }}Demain{{ else }}{{ template "jourFr" $d }}{{ end }}</span> <span class="color-highlight">{{ .String "title" }}</span> <span class="color-subdue size-h6">{{ $kind }}</span></div>
-        </li>
+            <div class="text-truncate"><span class="color-subdue size-h6">{{ if eq $d $today }}Auj.{{ else if eq $d $tomorrow }}Demain{{ else }}{{ template "jourFr" $d }}{{ end }}</span> <span class="color-highlight">{{ .String "title" }}</span> <span class="color-subdue size-h6">{{ $kind }}</span></div>
+          </li>
+          {{ end }}
         {{ end }}
       {{ end }}
       </ul>
+      {{ if eq $count 0 }}<p class="color-subdue">Rien de prévu sur 14 jours.</p>{{ end }}
     {{ end }}
