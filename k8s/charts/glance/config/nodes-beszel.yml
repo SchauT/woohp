@@ -2,7 +2,7 @@
 # Widget communautaire beszel-server-stats (glanceapp/community-widgets). Adapté : options, et charge moyenne
 # lue dans info.la (Beszel >= 0.12 a remplacé info.l1/info.l15) ; la barre CPU suit le % CPU ;
 # bulle noyau / modèle CPU retirée (champs déplacés hors de la table systems) ; icônes violettes,
-# stats étirées à côté des noms (plus de vide au milieu en pleine largeur).
+# stats étirées à côté des noms (plus de vide au milieu en pleine largeur) ; colonnes TEMP et RÉSEAU ajoutées.
 - type: custom-api
   title: Nœuds
   title-url: https://beszel.raccoon-pence.ts.net/
@@ -260,6 +260,30 @@
                     <div class="progress-value{{ if ge $percent 85.0 }} progress-value-notice{{ end }}" style="--percent: {{ $percent }}"></div>
                   {{ end }}
                 </div>
+              </div>
+            </div>
+
+            {{/* température : barre sur 100 °C, en alerte à partir de 80 °C */}}
+            <div class="flex-1">
+              <div class="flex justify-between items-end size-h5">
+                <div>TEMP</div>
+                <div class="color-highlight text-very-compact">{{ printf "%.0f" $systemTemp }} <span class="color-base">°C</span></div>
+              </div>
+              <div class="progress-bar progress-bar-combined">
+                <div class="progress-value{{ if ge $systemTemp 80.0 }} progress-value-notice{{ end }}" style="--percent: {{ $systemTemp }}"></div>
+              </div>
+            </div>
+
+            {{/* réseau : envoi + réception (info.bb, octets/s), barre sur 1 Gb/s = 125 Mo/s */}}
+            {{ $netMB := div ($system.Float "info.bb") 1048576.0 }}
+            {{ $netPct := div $netMB 1.25 }}
+            <div class="flex-1">
+              <div class="flex justify-between items-end size-h5">
+                <div>RÉSEAU</div>
+                <div class="color-highlight text-very-compact">{{ if lt $netMB 1.0 }}{{ printf "%.0f" (mul $netMB 1024.0) }} <span class="color-base">Ko/s</span>{{ else }}{{ printf "%.1f" $netMB }} <span class="color-base">Mo/s</span>{{ end }}</div>
+              </div>
+              <div class="progress-bar progress-bar-combined">
+                <div class="progress-value{{ if ge $netPct 85.0 }} progress-value-notice{{ end }}" style="--percent: {{ $netPct }}"></div>
               </div>
             </div>
 
