@@ -508,12 +508,12 @@ kubectl -n media exec deploy/recyclarr -- recyclarr sync
 
 ## Torrent Cleanup (qui)
 
-qui mounts `media-data` read-only at `/data` (same path as qBittorrent) so automations can read hardlink counts.
+qui mounts `media-data` read-write at `/data` (same path as qBittorrent) so automations can read hardlink counts and the orphan scan can delete files. The NAS maps root writes to uid 3001, so files keep qBittorrent's ownership.
 
 - Automation **"Remove replaced or deleted library torrents"** (qui UI → Automations): categories `series`/`movies` (+`.cross`), `HARDLINK_SCOPE != outside_qbittorrent`, no skipped files, seeded ≥ 14 days, tag not containing `keep` → delete with files (cross-seeds preserved). Enabled 2026-10-29 after a reviewed preview; use the rule preview in qui before changing its conditions.
 - A torrent that was never imported also has no outside hardlink and gets deleted after 14 days. Tag `keep` on anything you want to protect.
-- Orphan scan (files in qBittorrent save paths not owned by any torrent) runs daily in preview mode only (`autoCleanupEnabled=false`). It does not scan the temp path `/data/torrents/incomplete`.
-- **Pitfall**: a preview that is never confirmed or cancelled blocks every later scan (one sat in `preview_ready` from 2026-10-29 to 2026-12-06 while ~540 GB of orphans piled up). Read the preview, then cancel it (`DELETE /api/instances/1/orphan-scan/runs/<id>`) or delete the files. qui mounts `/data` read-only, so its "confirm" cannot delete them: remove them from the qBittorrent pod instead.
+- Orphan scan (files in qBittorrent save paths not owned by any torrent) runs daily with auto-cleanup on (since 2026-12-06): orphans untouched for 24 h are deleted, but only when a complete scan finds 100 files or fewer. A bigger or partial scan stays a preview. It does not scan the temp path `/data/torrents/incomplete`.
+- **Pitfall**: a preview that is never confirmed or cancelled blocks every later scan (one sat in `preview_ready` from 2026-10-29 to 2026-12-06 while ~540 GB of orphans piled up). Read the preview, then cancel it (`DELETE /api/instances/1/orphan-scan/runs/<id>`) or confirm the deletion.
 - Freed space may not show in `df` right away: the NAS dataset likely keeps snapshots that hold deleted blocks until they expire.
 - To avoid orphans: cancel downloads from the Sonarr/Radarr queue (removes data), or tick "delete files" when removing a torrent in qBittorrent/qui.
 - qui keeps its own copy of the Torznab indexers (imported from Prowlarr once, not synced). When a tracker dies, delete its indexer in Prowlarr **and** in qui (Settings → Indexers).

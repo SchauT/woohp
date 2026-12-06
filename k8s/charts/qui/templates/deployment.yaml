@@ -56,10 +56,9 @@ spec:
             - name: config
               mountPath: /config
             # Same path as qBittorrent so automations can read hardlink counts (HARDLINK_SCOPE).
-            # ponytail: read-only, torrent deletes go through the qBittorrent API; orphan scan auto-cleanup needs rw
+            # Read-write for orphan scan auto-cleanup. The NAS maps root writes to uid 3001, so ownership stays right.
             - name: media-data
               mountPath: /data
-              readOnly: true
       volumes:
         - name: config
           persistentVolumeClaim:
