@@ -25,6 +25,8 @@ data:
     # Write our controlled [BitTorrent], [Core] and [Preferences] blocks.
     # Each printf '\\ ' in this script is two chars in the YAML literal block,
     # which the shell receives as '\\', and printf renders as a single '\'.
+    # Any [BitTorrent] key not listed here resets to its default on every
+    # restart: tune it here, not in the WebUI.
     {
       printf '[BitTorrent]\n'
       printf 'Session\\DefaultSavePath=/data/torrents/complete/\n'
@@ -44,6 +46,9 @@ data:
       printf 'Session\\MaxActiveDownloads=2\n'
       printf 'Session\\MaxActiveTorrents=-1\n'
       printf 'Session\\MaxActiveUploads=-1\n'
+      # Seeding: unchoke slots follow upload rate instead of 20 fixed / 4 per torrent
+      printf 'Session\\ChokingAlgorithm=RateBased\n'
+      printf 'Session\\MaxUploadsPerTorrent=-1\n'
       printf 'Session\\QueueingSystemEnabled=false\n'
       printf 'Session\\ReannounceWhenAddressChanged=true\n'
       printf 'Session\\ShareLimitAction=Stop\n'
