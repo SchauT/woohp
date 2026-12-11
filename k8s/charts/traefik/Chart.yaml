@@ -4,5 +4,5 @@ description: Helm chart for Traefik (public ingress controller)
 version: 1.0.0
 dependencies:
   - name: traefik
-    version: 43.1.0
+    version: 43.2.0
     repository: https://traefik.github.io/charts
