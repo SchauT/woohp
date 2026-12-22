@@ -63,6 +63,12 @@
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "FiloSottile/age",
       "versioningTemplate": "semver"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/k8s/charts/homelable/values\\.yaml$/"],
+      "matchStrings": ["backend:\\s*(?<depName>ghcr\\.io/pouzor/homelable-backend)[\\s\\S]*?tag:\\s*\"(?<currentValue>[\\d.]+)\""],
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
