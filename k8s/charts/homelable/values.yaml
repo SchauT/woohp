@@ -2,7 +2,7 @@ image:
   backend: ghcr.io/pouzor/homelable-backend
   frontend: ghcr.io/pouzor/homelable-frontend
   mcp: ghcr.io/pouzor/homelable-mcp
-  tag: "3.6.0"
+  tag: "3.8.0"
   pullPolicy: IfNotPresent
 
 host: homelable.raccoon-pence.ts.net
