@@ -33,6 +33,9 @@ spec:
           env:
             - { name: HUB_URL, value: "http://beszel.{{ .Release.Namespace }}.svc.woohp.local:8090" }
             - { name: DISABLE_SSH, value: "true" }
+            # Beszel affiche la sonde la plus chaude. Sonde interne des NVMe Samsung exclue : 70-77 °C relevés,
+            # alors que la température globale du disque (nvme_composite, limite 80 °C) reste vers 53 °C.
+            - { name: SENSORS, value: "-nvme_sensor_2" }
           envFrom:
             - secretRef: { name: beszel-agent }
           resources:
